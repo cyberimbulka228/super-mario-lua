@@ -1,10 +1,8 @@
 -- ============================================
 -- SUPER MARIO BROS для CC:Tweaked (терминал)
--- 1 уровень, текстовый режим
--- Запуск: wget run <url>
+-- ИСПРАВЛЕННАЯ ВЕРСИЯ (без //)
 -- ============================================
 
--- Отключаем курсор
 term.setCursorBlink(false)
 term.clear()
 term.setCursorPos(1, 1)
@@ -179,7 +177,7 @@ function draw()
         end
     end
     
-    -- Рисуем игрока (Марио)
+    -- Рисуем игрока
     local screenX = math.floor(player.x - cameraX)
     if screenX >= 1 and screenX <= WIDTH then
         term.setCursorPos(screenX, math.floor(player.y))
@@ -210,7 +208,6 @@ function draw()
     term.setCursorPos(WIDTH - 12, 1)
     term.write("WORLD 1-1")
     
-    -- Полоска здоровья (если бессмертие)
     if player.invincible > 0 then
         term.setCursorPos(1, HEIGHT)
         term.setTextColor(colors.red)
@@ -231,7 +228,7 @@ function getCoinCount()
 end
 
 -- ============================================
--- ФИЗИКА И СТОЛКНОВЕНИЯ
+-- ФИЗИКА
 -- ============================================
 
 function getBlockAt(x, y)
@@ -251,14 +248,12 @@ function getBlockAt(x, y)
 end
 
 function updatePhysics()
-    -- Сохраняем старую позицию
     local oldX = player.x
     local oldY = player.y
     
     -- Горизонтальное движение
     player.x = player.x + player.vx * 0.05
     
-    -- Проверка столкновений по X
     for _, block in ipairs(blocks) do
         if math.abs(player.x - block.x) < 0.8 and 
            math.abs(player.y - block.y) < 0.8 then
@@ -275,7 +270,6 @@ function updatePhysics()
     player.y = player.y + player.vy * 0.05
     player.onGround = false
     
-    -- Проверка столкновений по Y
     for _, block in ipairs(blocks) do
         if math.abs(player.x - block.x) < 0.8 and 
            math.abs(player.y - block.y) < 0.7 then
@@ -286,7 +280,6 @@ function updatePhysics()
             elseif player.y < oldY then
                 player.y = block.y + 0.7
                 player.vy = 0
-                -- Разрушение блока при прыжке снизу
                 if block.type == "brick" then
                     block.type = nil
                     player.score = player.score + 50
@@ -306,7 +299,7 @@ function updatePhysics()
         end
     end
     
-    -- Столкновение с врагами
+    -- Враги
     for _, enemy in ipairs(enemies) do
         if enemy.alive then
             if math.abs(player.x - enemy.x) < 0.7 and 
@@ -328,12 +321,10 @@ function updatePhysics()
         end
     end
     
-    -- Обновление invincible-таймера
     if player.invincible > 0 then
         player.invincible = player.invincible - 1
     end
     
-    -- Падение в яму
     if player.y > GROUND_Y + 2 then
         player.lives = player.lives - 1
         player.x = 3
@@ -343,7 +334,6 @@ function updatePhysics()
         end
     end
     
-    -- Победа (достигли флага)
     if player.x >= worldWidth - 5 then
         return "win"
     end
@@ -361,59 +351,28 @@ local keys = {
     jump = false
 }
 
-function handleInput()
-    while true do
-        local event, key = os.pullEvent("key")
-        
-        if event == "key" then
-            -- Лево
-            if key == keys.left then
-                keys.left = true
-            -- Право
-            elseif key == keys.right then
-                keys.right = true
-            -- Прыжок (пробел, вверх, Z)
-            elseif key == keys.space or key == keys.up or key == keys.z then
-                keys.jump = true
-            end
-        elseif event == "key_up" then
-            if key == keys.left then
-                keys.left = false
-            elseif key == keys.right then
-                keys.right = false
-            elseif key == keys.space or key == keys.up or key == keys.z then
-                keys.jump = false
-            end
-        end
-        
-        -- Важно: yield для предотвращения "too long without yielding"
-        coroutine.yield()
-    end
-end
-
--- ============================================
--- АНИМАЦИЯ ИГРОКА
--- ============================================
-
 function updateAnimation()
     player.animationFrame = (player.animationFrame + 1) % 8
 end
 
 -- ============================================
--- ЭКРАН ПОБЕДЫ / GAME OVER
+-- ЭКРАНЫ ПОБЕДЫ / GAME OVER
 -- ============================================
 
 function showWinScreen()
     term.clear()
-    term.setCursorPos(WIDTH // 2 - 6, HEIGHT // 2 - 2)
+    local centerX = math.floor(WIDTH / 2) - 6
+    local centerY = math.floor(HEIGHT / 2) - 2
+    
+    term.setCursorPos(centerX, centerY)
     term.setTextColor(colors.yellow)
     term.write("★ COURSE CLEAR! ★")
     
-    term.setCursorPos(WIDTH // 2 - 5, HEIGHT // 2)
+    term.setCursorPos(math.floor(WIDTH / 2) - 5, math.floor(HEIGHT / 2))
     term.setTextColor(colors.white)
     term.write(string.format("SCORE: %d", player.score))
     
-    term.setCursorPos(WIDTH // 2 - 4, HEIGHT // 2 + 2)
+    term.setCursorPos(math.floor(WIDTH / 2) - 4, math.floor(HEIGHT / 2) + 2)
     term.setTextColor(colors.gray)
     term.write("PRESS ANY KEY")
     
@@ -422,15 +381,18 @@ end
 
 function showGameOver()
     term.clear()
-    term.setCursorPos(WIDTH // 2 - 4, HEIGHT // 2 - 1)
+    local centerX = math.floor(WIDTH / 2) - 4
+    local centerY = math.floor(HEIGHT / 2) - 1
+    
+    term.setCursorPos(centerX, centerY)
     term.setTextColor(colors.red)
     term.write("GAME OVER")
     
-    term.setCursorPos(WIDTH // 2 - 5, HEIGHT // 2 + 1)
+    term.setCursorPos(math.floor(WIDTH / 2) - 5, math.floor(HEIGHT / 2) + 1)
     term.setTextColor(colors.white)
     term.write(string.format("FINAL SCORE: %d", player.score))
     
-    term.setCursorPos(WIDTH // 2 - 4, HEIGHT // 2 + 3)
+    term.setCursorPos(math.floor(WIDTH / 2) - 4, math.floor(HEIGHT / 2) + 3)
     term.setTextColor(colors.gray)
     term.write("PRESS ANY KEY")
     
@@ -438,7 +400,7 @@ function showGameOver()
 end
 
 -- ============================================
--- ОСНОВНОЙ ИГРОВОЙ ЦИКЛ
+-- ОСНОВНОЙ ЦИКЛ
 -- ============================================
 
 function gameLoop()
@@ -447,11 +409,9 @@ function gameLoop()
     local lastTime = os.clock()
     
     while running do
-        -- Обработка ввода с корутиной для yield
-        local event = os.pullEvent()
+        local event, key = os.pullEvent()
         
         if event == "key" then
-            local key = select(2, ...)
             if key == keys.left then
                 player.vx = -3
                 player.facing = -1
@@ -467,25 +427,18 @@ function gameLoop()
                 running = false
             end
         elseif event == "key_up" then
-            local key = select(2, ...)
             if key == keys.left or key == keys.right then
                 player.vx = 0
             end
         end
         
-        -- Обновление физики
         gameState = updatePhysics()
         
-        -- Обновление камеры
-        cameraX = math.max(0, math.min(player.x - WIDTH // 2, worldWidth - WIDTH))
+        cameraX = math.max(0, math.min(player.x - math.floor(WIDTH / 2), worldWidth - WIDTH))
         
-        -- Анимация
         updateAnimation()
-        
-        -- Отрисовка
         draw()
         
-        -- Проверка состояния игры
         if gameState == "win" then
             showWinScreen()
             running = false
@@ -494,7 +447,6 @@ function gameLoop()
             running = false
         end
         
-        -- FPS контроль + предотвращение "too long without yielding"
         local currentTime = os.clock()
         local elapsed = currentTime - lastTime
         if elapsed < FRAME_TIME then
@@ -505,7 +457,7 @@ function gameLoop()
 end
 
 -- ============================================
--- ЗАПУСК ИГРЫ
+-- ЗАПУСК
 -- ============================================
 
 function main()
@@ -513,12 +465,12 @@ function main()
     
     print("=== SUPER MARIO BROS ===")
     print()
-    print("УПРАВЛЕНИЕ:")
-    print("  ← →  - движение")
-    print("  ↑ / SPACE / Z - прыжок")
-    print("  Q - выход")
+    print("CONTROLS:")
+    print("  <-  ->  - move")
+    print("  UP / SPACE / Z - jump")
+    print("  Q - quit")
     print()
-    print("Нажмите любую клавишу для начала...")
+    print("Press any key to start...")
     
     os.pullEvent("key")
     
@@ -528,8 +480,7 @@ function main()
     term.setTextColor(colors.white)
     term.setCursorPos(1, HEIGHT)
     print()
-    print("Спасибо за игру!")
+    print("Thanks for playing!")
 end
 
--- Запускаем
 main()
